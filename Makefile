@@ -9,6 +9,7 @@ test:
 	$(PYTHON) tests/checkout.py
 	bash tests/research-dispatch.sh
 	bash tests/research-providers.sh
+	bash tests/lane.sh
 	PYTHONPATH="$(AGENT)/nyx:$(AGENT)/research_readouts" $(PYTHON) -m unittest test_nyx test_readouts test_compiled_dependencies.DependencyTests
 	$(PYTHON) $(AGENT)/scan-template-check.py --selftest
 	$(PYTHON) $(AGENT)/deposit-evidence/facts.py --selftest

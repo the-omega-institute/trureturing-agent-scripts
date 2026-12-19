@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 # One open-problem lane, as a callable pipeline instead of an orchestrator's working memory.
 #
-# The lane shape is documented in README.md and was executed by hand for eight settled problems before
-# this script existed. Everything the hand-execution kept in the operator's head is encoded here: the
-# stage tokens dispatch.sh accepts, the flight naming, the attempt numbering, where briefs must be
-# generated from, and how to read a verdict back out of a seat envelope. Those are exactly the facts that
-# do not survive a session boundary.
+# The host's research-seat-attempt profile owns flight IDs, stage names, retries and verdicts.
+# The installed agent supplies the dispatcher and generates the review briefs.
 #
 # usage:
 #   lane.sh new      LANE                      create the worktree and print the branch
@@ -16,12 +13,11 @@
 #   lane.sh status   LANE                      worktree, branch, remote head, PR and required checks
 #
 # LANE is the short name; the branch is lane/math/op-<LANE> and the worktree
-# /Users/auric/trureturing-op-<LANE> by the repository's own convention, both overridable with
+# $HOME/trureturing-op-<LANE> by the repository's own convention, both overridable with
 # LANE_BRANCH and LANE_WORKTREE.
 #
-# Exit codes: 0 success; 2 bad arguments or missing input; 3 a dispatched seat did not start; 4 a
-# requested reading is unavailable. A seat that starts is not waited on — dispatch.sh owns the seat's
-# whole life and the caller must run it under a host background job (CLAUDE.md §8.6).
+# Exit codes include 2 for missing inputs, 3 for dispatch or runner failure and 4 for an unavailable
+# review worktree. Dispatch waits for the runner's final exit marker.
 set -uo pipefail
 
 die() { printf 'lane: %s\n' "$*" >&2; exit "${2:-2}"; }
@@ -30,9 +26,8 @@ note() { printf 'lane: %s\n' "$*" >&2; }
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${TRURETURING_AGENT_HOST_ROOT:-$(git rev-parse --show-toplevel)}"
 [ -d "$REPO" ] || die "not inside a git repository"
-DISPATCH="$HERE/../seat/dispatch.sh"
+SCRIPTS_ROOT="$(cd "$HERE/../../../.." && pwd -P)" || die "cannot locate installed agent"
 GENREVIEW="$HERE/gen_review.py"
-[ -x "$DISPATCH" ] || [ -f "$DISPATCH" ] || die "seat dispatcher not found at $DISPATCH"
 
 # The flight prefix must be unique per session or run directories collide silently.
 : "${LANE_FLIGHT_PREFIX:=}"
@@ -44,42 +39,17 @@ GENREVIEW="$HERE/gen_review.py"
 lane_worktree() { printf '%s' "${LANE_WORKTREE:-$HOME/trureturing-op-$1}"; }
 lane_branch()   { printf '%s' "${LANE_BRANCH:-lane/math/op-$1}"; }
 
-# The stage vocabulary dispatch.sh accepts. Passing anything else fails fast and silently wastes a turn;
-# "probe" and "implementation-seat" are the names humans use and neither is accepted.
-stage_token() {
-  case "$1" in
-    probe|thinking)            printf 'thinking' ;;
-    build|implementation)      printf 'implementation' ;;
-    review)                    printf 'review' ;;
-    termination)               printf 'termination' ;;
-    *) die "unknown stage '$1' (thinking|implementation|review|termination)" ;;
-  esac
-}
+absolute_path() { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$PWD" "$1" ;; esac; }
 
-runs_root() { printf '%s' "${LANE_RUNS_ROOT:-${TMPDIR:-/tmp}/consensus-rnd/sshx}"; }
-
-# Next attempt number for a flight: one past the highest existing attempt directory, or 1.
-next_attempt() {
-  local dir; dir="$(runs_root)/$1"
-  local n=0 d
-  for d in "$dir"/attempt-*; do
-    [ -d "$d" ] || continue
-    local k="${d##*/attempt-}"
-    case "$k" in (*[!0-9]*) continue ;; esac
-    [ "$k" -gt "$n" ] && n="$k"
-  done
-  printf '%d' $(( n + 1 ))
-}
-
-dispatch_seat() {  # flight stage brief worktree
-  local flight="$1" stage="$2" brief="$3" wt="$4"
+dispatch_seat() {
+  local lane="$1" role="$2" brief="$3" wt="$4" profile="$REPO/Meta/research-seat-attempt"
   [ -f "$brief" ] || die "brief not found: $brief"
   [ -d "$wt" ] || die "worktree not found: $wt"
-  local attempt; attempt="$(next_attempt "$flight")"
-  note "dispatching $flight attempt $attempt stage=$stage worktree=$wt"
-  bash "$DISPATCH" "$flight" "$attempt" "$brief" "$wt" "$stage" 0 10
-  local rc=$?
-  [ "$rc" -eq 0 ] || die "dispatch.sh exited $rc for $flight attempt $attempt" 3
+  [ -s "$profile/mise.toml" ] && grep -Fqx '[tasks.dispatch-lane-seat]' "$profile/mise.toml" \
+    || die "missing dispatch-lane-seat in $profile/mise.toml"
+  # The component looks up tools/scripts/agent/seat/dispatch.sh under its first argument.
+  mise --quiet -C "$profile" run dispatch-lane-seat -- "$SCRIPTS_ROOT" "$lane" "$role" \
+    "$(absolute_path "$brief")" "$(absolute_path "$wt")"
 }
 
 cmd="${1:-}"; shift || true
@@ -95,16 +65,17 @@ case "$cmd" in
   probe|build)
     lane="${1:-}"; brief="${2:-}"
     [ -n "$lane" ] && [ -n "$brief" ] || die "usage: lane.sh $cmd LANE BRIEF"
-    dispatch_seat "$LANE_FLIGHT_PREFIX-$( [ "$cmd" = probe ] && printf 'probe' || printf 'b')-$lane" \
-                  "$(stage_token "$cmd")" "$brief" "$(lane_worktree "$lane")"
+    dispatch_seat "$lane" "$cmd" "$brief" "$(lane_worktree "$lane")"
     ;;
   review)
     lane="${1:-}"; pr="${2:-}"; target="${3:-}"; seats="${4:-arch qual tests}"
     [ -n "$lane" ] && [ -n "$pr" ] && [ -n "$target" ] || die "usage: lane.sh review LANE PR TARGET [SEATS]"
     [ -f "$target" ] || die "target file not found: $target"
     [ -d "$LANE_SCRATCH" ] || die "LANE_SCRATCH is not a directory: $LANE_SCRATCH"
+    target="$(absolute_path "$target")"
+    wt="$(absolute_path "$(lane_worktree "$lane")")"
     ( cd "$LANE_SCRATCH" && python3 "$GENREVIEW" "$lane" "$pr" "$(lane_branch "$lane")" \
-        "$(lane_worktree "$lane")" none "$target" architecture ) || die "gen_review.py failed" 3
+        "$wt" none "$target" architecture ) || die "gen_review.py failed" 3
     for seat in $seats; do
       case "$seat" in
         arch)  b="$LANE_SCRATCH/briefs/review-$lane-architecture.md" ;;
@@ -115,7 +86,7 @@ case "$cmd" in
       # Each seat gets its own worktree; sharing one is a known failure (seats must not share a build tree).
       swt="${LANE_REV_WORKTREE_PREFIX:-$HOME/trureturing-rev-$lane}-$seat"
       [ -d "$swt" ] || die "review worktree missing: $swt (create it detached at the delivered head first)" 4
-      dispatch_seat "$LANE_FLIGHT_PREFIX-rev-$lane-$seat" review "$b" "$swt"
+      dispatch_seat "$lane" "$seat" "$b" "$swt" || exit $?
     done
     ;;
   verdicts)
@@ -134,7 +105,7 @@ case "$cmd" in
       /usr/bin/env -C "$PWD" trureturing-research-deposit --lane-status "$REPO" "$lane"
     ;;
   ""|-h|--help|help)
-    sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,/^set -/ { /^#/p; }' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
   *) die "unknown command '$cmd' (new|probe|build|review|verdicts|status)" ;;
 esac
