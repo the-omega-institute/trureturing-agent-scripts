@@ -16,6 +16,8 @@ python3 "$agent/scan-template-check.py" --selftest
 
 The host supplies Git history, pinned profiles under `Meta/`, worktree support and any required Lean artifacts. The agent release provides scripts and local data. Use existing pinned host commands for production checks, publication, and worktree management. Shell helpers included with open-problem briefs may also require external seat and worktree tools.
 
+For `openproblem/lane.sh probe`, `build` and `review`, install the host profile `Meta/research-seat-attempt/mise.toml` with the `dispatch-lane-seat` task from [Research Seat Attempt #412](https://github.com/the-omega-institute/trureturing-harness-ci/pull/412). Set a session-unique `LANE_FLIGHT_PREFIX` and an absolute `LANE_SCRATCH` directory. The component calls this package's dispatcher, continues past existing attempts and returns 3 on runner failure. A missing task stops dispatch before the runner starts.
+
 ## Local checks
 
 From a clone with Python 3.12 or later, Bash and Git, run `make test`. These tests use local fixtures. The full Lean dependency entry test additionally needs a host checkout with the native inspector fixtures and the Lean toolchain.
