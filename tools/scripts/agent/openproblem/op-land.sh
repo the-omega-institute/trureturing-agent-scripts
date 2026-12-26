@@ -1,7 +1,7 @@
 #!/bin/bash
 # op-land.sh <worktree> <module-relpath-without-extension> <branch> <title> [trailer-file]
 #
-# The pinned deposit provider owns the ledger, emission, corpus, header and publish stages.
+# The pinned deposit provider owns the ledger, emission, header and publish stages.
 set -u
 WT="${1:?worktree path}"; MOD="${2:?module path without .lean}"; BR="${3:?branch}"
 TITLE="${4:?commit title}"; TRAILER="${5:-}"
