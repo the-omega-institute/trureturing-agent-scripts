@@ -304,7 +304,9 @@ def collect(root, before):
             if path.suffix == ".md":
                 for retired in ("tools/scripts/local-harness-gate.sh", "make -C tools dotnet",
                                 "tools/StrataLint.", "tools/tests/StrataLint.",
-                                "tools/scripts/agent/inflight_mods.sh"):
+                                "renderer-corpus", "FormulaCorpusInventoryTests", "DocumentDiscoveryTests",
+                                "scribe_corpus_test", "scribe_tests", "Scribe test", "Scribe suites",
+                                "Scribe counts", "corpus test", "tools/scripts/agent/inflight_mods.sh"):
                     assert retired not in value, (path.relative_to(root), retired)
             output[str(path.relative_to(root))]=hashlib.sha256(value.encode()).hexdigest()
     return output
@@ -357,6 +359,10 @@ def case(tool, variant=None):
             if tool.stem in ('gen_stage_briefs', 'stages'):
                 stage_a = (root / 'scratch/briefs/impl-op-w1-sample.stageA.md').read_text()
                 assert_scoped_builds(stage_a, binding=True)
+                mirror = (root / 'scratch/briefs/mirror-check-sample.md').read_text()
+                assert '`LatexGroup.Items`' in mirror and '`make emit`' in mirror
+                if tool.stem == 'stages' or variant == 'defaults':
+                    assert 'build the Scribe project' in stage_a and 'IDE0051' in stage_a
                 assert stage_a.index('make lean-report-prepare LEAN_TARGETS=') < stage_a.index('## Steps')
             if tool.stem == 'implb_head':
                 from common import BUILD_SCOPE
