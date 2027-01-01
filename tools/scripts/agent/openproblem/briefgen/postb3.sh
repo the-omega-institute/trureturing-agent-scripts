@@ -10,7 +10,7 @@ POSTB_REPOSITORY=${TRURETURING_AGENT_HOST_ROOT:-$(cd "$BRIEF_ENTRY_DIR/../../../
 if [ -f "$POSTB_REPOSITORY/Meta/postb-readiness/mise.toml" ]; then
   export TRURETURING_RESEARCH_REPOSITORY="$POSTB_REPOSITORY"
   exec mise -C "$POSTB_REPOSITORY/Meta/postb-readiness" exec http:trureturing-postb-ready http:trureturing-scribe-codex-review-round -- \
-    /usr/bin/env -C "$PWD" trureturing-postb-ready "$@"
+    /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-postb-ready "$@"
 fi
 . "$BRIEF_ENTRY_DIR/common.sh"
 [ "$#" = 2 ] || op_fail 10 USAGE 'postb3.sh LANE PR'

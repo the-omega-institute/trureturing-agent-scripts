@@ -19,7 +19,7 @@ op_brief_selftest() { python3 "$OP_BRIEF_DIR/selftest.py" "$1"; }
 op_fix_door_base() {
   if [ -f "$OP_REPO/Meta/brief-door-base/mise.toml" ]; then
     mise -C "$OP_REPO/Meta/brief-door-base" exec http:trureturing-scribe-brief-door-base -- \
-      /usr/bin/env -C "$PWD" trureturing-scribe fix-brief-door-base "$@"
+      /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-scribe fix-brief-door-base "$@"
   else
     python3 "$OP_BRIEF_DIR/fix_door_base.py" "$@"
   fi

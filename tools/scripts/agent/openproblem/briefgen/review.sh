@@ -10,7 +10,7 @@ BRIEF_REVIEW_ROOT=${TRURETURING_AGENT_HOST_ROOT:-$(cd "$BRIEF_ENTRY_DIR/../../..
 if [ -f "$BRIEF_REVIEW_ROOT/Meta/review-preparation/mise.toml" ]; then
   export SCRIBE_REVIEW_REPOSITORY="$BRIEF_REVIEW_ROOT"
   exec mise -C "$BRIEF_REVIEW_ROOT/Meta/review-preparation" exec http:trureturing-scribe-review-preparation -- \
-    /usr/bin/env -C "$PWD" trureturing-scribe prepare-review-round "$@"
+    /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-scribe prepare-review-round "$@"
 fi
 . "$BRIEF_ENTRY_DIR/common.sh"
 [ "$#" = 7 ] || op_fail 10 USAGE "review.sh: expected 7 arguments"
@@ -42,7 +42,7 @@ done
 grep -c "$PH" "$S/briefs/review-$L-$NYX.md" | sed 's/^/head_mentions=/'
 if [ -f "$OP_REPO/Meta/review-revisions/mise.toml" ]; then
   mise -C "$OP_REPO/Meta/review-revisions" exec http:trureturing-scribe-review-revisions -- \
-    /usr/bin/env -C "$PWD" trureturing-scribe apply-review-revisions \
+    /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-scribe apply-review-revisions \
     "$S/briefs/review-$L-architecture.md" "$S/briefs/review-$L-quality.md" "$S/briefs/review-$L-tests.md"
 else
   python3 "$OP_BRIEF_DIR/fix_review.py" "$S/briefs/review-$L-architecture.md" "$S/briefs/review-$L-quality.md" "$S/briefs/review-$L-tests.md"

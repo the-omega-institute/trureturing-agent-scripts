@@ -48,7 +48,10 @@ TRURETURING_AGENT_HOST_ROOT="$host" check 7 BASE_CHECK_FOREIGN_CLONE
 template=$(<"$agent/templates/mirror-check-template.md")
 [[ $template == *'test -s Meta/direct-lean-slot/mise.toml && mise -C Meta/direct-lean-slot '* ]]
 [[ $template != *lean-exclusive.sh* ]]
-header='test -s Meta/research-header-check/mise.toml && MISE_ACTIVATE_AGGRESSIVE=1 mise --quiet -C Meta/research-header-check exec http:trureturing-admission -- /usr/bin/env -C "$PWD" trureturing-admission header-check'
+header=$(cat <<'CHECK'
+test -s Meta/research-header-check/mise.toml && MISE_ACTIVATE_AGGRESSIVE=1 mise --quiet -C Meta/research-header-check exec http:trureturing-admission -- /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-admission header-check
+CHECK
+)
 for file in README.md templates/{impl-base-brief,mirror-check-template,review-template}.md briefgen/{continuation_head,rework_brief}.py; do
   source_text=$(<"$agent/$file")
   [[ $source_text == *"$header "* && $source_text != *header-check.sh* ]] || {

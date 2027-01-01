@@ -20,7 +20,11 @@ if [[ $1 == config ]]; then echo 1.2.3; exit 0; fi
 profile=$2
 tool=$4
 shift 5
-if [[ $1 == /usr/bin/env ]]; then [[ $2 == -C ]] || exit 72; shift 3; fi
+if [[ $1 == /bin/sh ]]; then
+  [[ $2 == -c && $3 == 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' &&
+    $4 == env-in-directory && $5 == "$host" ]] || exit 72
+  shift 5
+fi
 case ${profile##*/} in
   research-worktree)
     [[ $tool == http:chrono-worktree@1.2.3 ]] || exit 73

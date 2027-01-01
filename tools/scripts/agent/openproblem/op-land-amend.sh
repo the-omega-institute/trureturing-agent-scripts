@@ -9,4 +9,4 @@ profile="$PWD/Meta/research-amend"
 [ -s "$profile/mise.toml" ] || { echo "AMEND_FAIL_PROVIDER missing $profile/mise.toml" >&2; exit 9; }
 export MISE_ACTIVATE_AGGRESSIVE=1
 exec mise --quiet -C "$profile" exec http:trureturing-research-amend -- \
-  /usr/bin/env -C "$PWD" trureturing-research-amend "$PWD"
+  /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-research-amend "$PWD"

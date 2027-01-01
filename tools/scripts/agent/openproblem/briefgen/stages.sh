@@ -10,7 +10,7 @@ BRIEF_STAGE_ROOT=${TRURETURING_AGENT_HOST_ROOT:-$(cd "$BRIEF_ENTRY_DIR/../../../
 if [ -f "$BRIEF_STAGE_ROOT/Meta/staged-preparation/mise.toml" ]; then
   case "${OP_SCRATCH:-}" in ''|/*) ;; *) export OP_SCRATCH="$PWD/$OP_SCRATCH";; esac
   exec mise -C "$BRIEF_STAGE_ROOT/Meta/staged-preparation" exec http:trureturing-scribe-staged-preparation -- \
-    /usr/bin/env -C "$BRIEF_STAGE_ROOT" trureturing-scribe prepare-stage-briefs "$@"
+    /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$BRIEF_STAGE_ROOT" trureturing-scribe prepare-stage-briefs "$@"
 fi
 . "$BRIEF_ENTRY_DIR/common.sh"
 [ "$#" = 2 ] || op_fail 10 USAGE "stages.sh: expected 2 arguments"
@@ -23,7 +23,7 @@ op_file "$S/briefs/goal-artifact.yaml"
 for b in compile-cost-block.md cost-gate-block.md definition-fidelity-block.md dossier-sections-block.md escape-audit-block.md gate-disclosure-block.md importer-repin-block.md lean-report-block.md library-locator-block.md mirror-import-rule-block.md mirror-module-admission-block.md mirror-proofshape-block.md mirror-reuse-block.md no-preflight-block.md opr-shape-block.md result-node-block.md reuse-sweep-block.md scribe-vocab-block.md stagea-scribe-build-block.md stagea-stop-block.md stageb-body-rules-block.md; do op_file "$(op_block "$b")"; done
 if [ -f "$OP_REPO/Meta/lane-brief/mise.toml" ]; then
   mise -C "$OP_REPO/Meta/lane-brief" exec http:trureturing-scribe-lane-brief -- \
-    /usr/bin/env -C "$PWD" trureturing-scribe lane-brief "$S" "$S/lanes/$L.json"
+    /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-scribe lane-brief "$S" "$S/lanes/$L.json"
 else
   python3 "$OP_BRIEF_DIR/lane_brief.py" "$S" "$S/lanes/$L.json"
 fi
@@ -32,7 +32,7 @@ BR=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["branch"])' 
 MOD=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["module"])' "$S/lanes/$L.json")
 if [ -f "$OP_REPO/Meta/stage-brief-split/mise.toml" ]; then
   mise -C "$OP_REPO/Meta/stage-brief-split" exec http:trureturing-scribe-stage-split -- \
-    /usr/bin/env -C "$PWD" trureturing-scribe split-stage-brief "$S" "$L" "$WT" "$BR" "$MOD" "$NYX"
+    /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-scribe split-stage-brief "$S" "$L" "$WT" "$BR" "$MOD" "$NYX"
 else
   python3 "$OP_OPENPROBLEM_DIR/gen_stage_briefs.py" "$S" "$L" "$WT" "$BR" "$MOD" "$NYX"
 fi
