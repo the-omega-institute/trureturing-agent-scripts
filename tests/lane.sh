@@ -18,11 +18,28 @@ cd "$root/caller"
 export CALLER="$PWD"
 mkdir "$LANE_WORKTREE" "review tree-arch" "review tree-qual" "review tree-tests"
 echo target > "input file"
+mkdir -p "$TRURETURING_AGENT_HOST_ROOT/Meta/research-deposit"
+echo pinned > "$TRURETURING_AGENT_HOST_ROOT/Meta/research-deposit/mise.toml"
+cat > "$root/bin/trureturing-research-deposit" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+[[ $PWD == "$CALLER" && $# == 3 && $1 == --lane-status &&
+   $2 == "$TRURETURING_AGENT_HOST_ROOT" && $3 == demo ]] || exit 69
+echo "STATUS_FROM_CALLER"
+exit "${LANE_STATUS_EXIT:-0}"
+MOCK
+chmod +x "$root/bin/trureturing-research-deposit"
 echo pinned > "$TRURETURING_AGENT_HOST_ROOT/Meta/review-briefs/mise.toml"
 cat > "$root/bin/mise" <<'MOCK'
 #!/usr/bin/env bash
 set -eu
 host="$TRURETURING_AGENT_HOST_ROOT"
+if [[ $1 == --quiet && $2 == -C && $3 == "$host/Meta/research-deposit" ]]; then
+  [[ $4 == exec && $5 == http:trureturing-research-deposit && $6 == -- ]] || exit 68
+  cd "$3"
+  shift 6
+  exec "$@"
+fi
 if [[ $1 == -C && $2 == "$host/Meta/review-briefs" ]]; then
   [[ ${14} == "$CALLER/lane tree" && ${16} == "$CALLER/input file" ]] || exit 70
   for name in architecture quality tests; do
@@ -78,3 +95,5 @@ check 0 "RUNNER_EXIT=0" build demo "input file"
 check 0 "RUNNER_EXIT=0" review demo 42 "input file"
 RUNNER_STATUS=64 check 3 "RUNNER_EXIT=64" review demo 42 "input file" "qual tests"
 [[ $(<"$LOG") == $'probe target\nprobe target\nbuild target\narch architecture\nqual quality\ntests tests\nqual quality' ]]
+check 0 "STATUS_FROM_CALLER" status demo
+LANE_STATUS_EXIT=37 check 37 "STATUS_FROM_CALLER" status demo

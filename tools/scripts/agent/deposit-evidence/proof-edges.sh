@@ -12,4 +12,4 @@ owner="${TRURETURING_AGENT_HOST_ROOT:-$worktree}"
 profile="$owner/Meta/deposit-proof-edges"
 [ -s "$profile/mise.toml" ] || { echo "EDGES_FAIL missing $profile/mise.toml" >&2; exit 3; }
 exec mise -C "$profile" exec http:trureturing-proof-edges -- \
-  /usr/bin/env -C "$PWD" trureturing-proof-edges "$worktree" "$MOD" "$OUT"
+  /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-proof-edges "$worktree" "$MOD" "$OUT"

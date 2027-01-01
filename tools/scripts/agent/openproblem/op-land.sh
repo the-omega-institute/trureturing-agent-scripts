@@ -28,4 +28,4 @@ if [[ -n ${OP_BASE_GIT:-} ]]; then
 fi
 export MISE_ACTIVATE_AGGRESSIVE=1
 exec mise --quiet -C "$profile" exec http:trureturing-research-deposit -- \
-  /usr/bin/env -C "$owner" trureturing-research-deposit "$WT" "$MOD" "$BR" "$TITLE" "$TRAILER"
+  /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$owner" trureturing-research-deposit "$WT" "$MOD" "$BR" "$TITLE" "$TRAILER"

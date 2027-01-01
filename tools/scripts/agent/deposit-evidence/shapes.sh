@@ -13,4 +13,4 @@ for profile in "$table_profile" "$edge_profile"; do
 done
 table=$(mise -C "$table_profile" exec http:trureturing-deposit-table -- /usr/bin/which trureturing-deposit-table) || exit $?
 exec mise -C "$edge_profile" exec http:trureturing-proof-edges -- \
-  /usr/bin/env -C "$PWD" "$table" "$worktree" "$MOD"
+  /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" "$table" "$worktree" "$MOD"

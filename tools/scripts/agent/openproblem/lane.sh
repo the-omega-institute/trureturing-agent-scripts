@@ -102,7 +102,7 @@ case "$cmd" in
     profile="$REPO/Meta/research-deposit"
     [ -s "$profile/mise.toml" ] || die "missing $profile/mise.toml"
     exec mise --quiet -C "$profile" exec http:trureturing-research-deposit -- \
-      /usr/bin/env -C "$PWD" trureturing-research-deposit --lane-status "$REPO" "$lane"
+      /bin/sh -c 'CDPATH= cd "$1" && shift && exec /usr/bin/env "$@"' env-in-directory "$PWD" trureturing-research-deposit --lane-status "$REPO" "$lane"
     ;;
   ""|-h|--help|help)
     sed -n '2,/^set -/ { /^#/p; }' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
